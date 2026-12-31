@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1b4332">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>林業マイスター｜作業システム＆生産性シミュレーター</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/data.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/ai.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand" id="btnBrandHome" role="button" tabindex="0">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <path d="M16 3L7 17h6l-4 9h14l-4-9h6L16 3z" fill="#52b788"/>
+            <rect x="14.5" y="25" width="3" height="4.5" rx="1" fill="#d97706"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">林業マイスター</h1>
+          <p class="brand-sub">5工程作業システム＆生産性シミュレーター</p>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <button type="button" class="nav-btn active" id="navHome">ステージ選択</button>
+        <button type="button" class="nav-btn" id="navFree">フリー演習</button>
+        <button type="button" class="nav-btn nav-btn-accent" id="navEncyclopedia">林業図鑑・機械辞典</button>
+        <button type="button" class="nav-btn nav-btn-subtle" id="navResetSave" title="クリア記録を初期化">記録リセット</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ホーム画面（ステージ選択） -->
+    <section id="viewHome" class="view active">
+      <div class="hero-card">
+        <div class="hero-content">
+          <span class="hero-pill">1人プレイ｜AIライバル3班と生産性対決</span>
+          <h2>5つの工程と作業時間を最適化し、<br>最も生産性・採算性・安全性の高い班になろう</h2>
+          <p class="hero-desc">
+            <strong>作業道開設 → 伐倒 → 木寄せ → 集材 → 造材・仕分け</strong> の機械編成と人員配分を計画し、
+            現場進行中の「手待ち時間（ボトルネック）」や天候・安全イベントに判断を下して優勝を目指します。
+          </p>
+          <div class="score-formula-strip">
+            <span class="formula-chip chip-prod">労働生産性 m³/人・時 <strong>60%</strong></span>
+            <span class="formula-chip chip-profit">採算性・利益率 <strong>30%</strong></span>
+            <span class="formula-chip chip-safety">安全・無災害 <strong>10%</strong></span>
+          </div>
+        </div>
+        <div class="hero-rivals">
+          <div class="rivals-title">対戦するAIライバル3班</div>
+          <div class="rival-mini"><span class="dot dot-gen"></span><strong>源さん班</strong>：伝統チェーンソー・低固定費型</div>
+          <div class="rival-mini"><span class="dot dot-smart"></span><strong>スマート重機班</strong>：最新フル機械化・高投資型</div>
+          <div class="rival-mini"><span class="dot dot-kuro"></span><strong>黒澤親方班</strong>：地形適応・熟練バランス型</div>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <h3>現場別ステージ攻略（全6ステージ）</h3>
+        <span class="section-sub" id="clearProgressLabel">クリア済: 0 / 6</span>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+
+      <div class="section-heading mt-lg" id="freePracticeAnchor">
+        <h3>フリー演習（カスタム現場シミュレーション）</h3>
+        <span class="section-sub">好きな地形条件を作ってAI 3班と対戦</span>
+      </div>
+      <div class="free-card" id="freePracticePanel">
+        <div class="free-sliders">
+          <label class="slider-field">
+            <span>傾斜角 <strong id="fpSlopeVal">20°</strong></span>
+            <input type="range" id="fpSlope" min="5" max="40" step="1" value="20">
+            <small>25°超から急傾斜・架線系が有利</small>
+          </label>
+          <label class="slider-field">
+            <span>搬出・集材距離 <strong id="fpDistVal">150m</strong></span>
+            <input type="range" id="fpDist" min="50" max="380" step="10" value="150">
+            <small>距離が長いほど作業道やタワーヤーダが効く</small>
+          </label>
+          <label class="slider-field">
+            <span>対象材積 <strong id="fpVolVal">220m³</strong></span>
+            <input type="range" id="fpVol" min="50" max="600" step="10" value="220">
+            <small>少材積は回送費・段取り負けに注意</small>
+          </label>
+          <label class="slider-field">
+            <span>単木材積 <strong id="fpTreeVal">0.55m³</strong></span>
+            <input type="range" id="fpTree" min="0.25" max="1.30" step="0.05" value="0.55">
+            <small>太い木ほど1本あたりの効率UP</small>
+          </label>
+          <label class="slider-field">
+            <span>班の人数 <strong id="fpCrewVal">5名</strong></span>
+            <input type="range" id="fpCrew" min="4" max="7" step="1" value="5">
+            <small>5工程への割り振り人数</small>
+          </label>
+          <div class="slider-field">
+            <span>施業種別／既設道</span>
+            <div class="inline-selects">
+              <select id="fpHarvest">
+                <option value="間伐">間伐（残し木あり）</option>
+                <option value="皆伐">皆伐（効率UP）</option>
+              </select>
+              <select id="fpRoad">
+                <option value="0">既設道なし</option>
+                <option value="1">簡易道あり</option>
+              </select>
+            </div>
+            <small>条件を変えて何度でも検証できます</small>
+          </div>
+        </div>
+        <div class="free-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="btnStartFree">カスタム現場でAIと対決する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ① 施業計画画面 -->
+    <section id="viewPlan" class="view">
+      <div class="view-topbar">
+        <button type="button" class="btn btn-ghost" id="btnPlanBack">← ステージ一覧に戻る</button>
+        <div class="step-indicator">
+          <span class="step-pill active">① 施業計画</span>
+          <span class="step-arrow">→</span>
+          <span class="step-pill">② 現場進行・判断</span>
+          <span class="step-arrow">→</span>
+          <span class="step-pill">③ 結果・講評</span>
+        </div>
+        <button type="button" class="btn btn-outline" id="btnPlanOpenEnc">林業図鑑を見る</button>
+      </div>
+
+      <div class="plan-hero-grid">
+        <div class="stage-brief-card" id="planStageBrief"></div>
+        <div class="terrain-svg-card">
+          <div class="terrain-svg-label">現場断面イメージ（編成に合わせて更新）</div>
+          <div id="planTerrainSvg"></div>
+        </div>
+      </div>
+
+      <div class="preset-bar">
+        <span class="preset-label">お手本システムを適用：</span>
+        <div class="preset-buttons" id="presetButtons"></div>
+      </div>
+
+      <div class="plan-config-area">
+        <div class="crew-status-bar">
+          <div>
+            <strong>5工程フル編成＆人員配置</strong>
+            <span class="muted">（工程2〜5の作業員合計が班の人数と一致するように配分してください）</span>
+          </div>
+          <div class="crew-badge" id="crewRemainingBadge">配置済: 5 / 5名</div>
+        </div>
+
+        <div id="processConfigList" class="process-config-grid"></div>
+
+        <div class="policy-grid">
+          <div class="policy-card">
+            <h4>採材方針（品質・単価 vs 造材スピード）</h4>
+            <div id="buckingOptions" class="radio-card-list"></div>
+          </div>
+          <div class="policy-card">
+            <h4>1日の稼働時間ペース（工期 vs 疲労・安全）</h4>
+            <div id="paceOptions" class="radio-card-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="advisor-card" id="planAdvisorBox"></div>
+
+      <div class="plan-footer-actions">
+        <button type="button" class="btn btn-outline" id="btnAutoBalanceCrew">能力差を自動で人員調整</button>
+        <button type="button" class="btn btn-primary btn-lg" id="btnStartSim">この計画で作業開始！（AI 3班と対決）</button>
+      </div>
+    </section>
+
+    <!-- ② 現場進行シミュレーション画面 -->
+    <section id="viewSim" class="view">
+      <div class="view-topbar">
+        <div class="sim-title-block">
+          <h2 id="simStageTitle">現場進行中</h2>
+          <span class="phase-badge" id="simPhaseBadge">段取り・作業道開設中</span>
+        </div>
+        <div class="step-indicator">
+          <span class="step-pill done">① 施業計画</span>
+          <span class="step-arrow">→</span>
+          <span class="step-pill active">② 現場進行・判断</span>
+          <span class="step-arrow">→</span>
+          <span class="step-pill">③ 結果・講評</span>
+        </div>
+      </div>
+
+      <div class="sim-controls-bar">
+        <div class="sim-clock">
+          <span class="clock-day" id="simClockDay">1日目</span>
+          <span class="clock-hour" id="simClockHour">経過 0.0h</span>
+        </div>
+        <div class="speed-group">
+          <button type="button" class="btn btn-sm speed-btn" data-speed="0" id="btnPause">一時停止</button>
+          <button type="button" class="btn btn-sm speed-btn active" data-speed="1">1x</button>
+          <button type="button" class="btn btn-sm speed-btn" data-speed="2">2x</button>
+          <button type="button" class="btn btn-sm speed-btn" data-speed="4">4x</button>
+          <button type="button" class="btn btn-sm btn-accent" id="btnSkipSim">結果まで早送り ⏭</button>
+        </div>
+      </div>
+
+      <div class="live-kpi-grid" id="simKpiGrid"></div>
+
+      <div class="sim-alert-banner" id="simShiftBanner" style="display:none;">
+        <div>
+          <strong id="simShiftBannerText">完了した工程に待機中の作業員がいます！</strong>
+          <span class="muted">他工程へ応援シフトすると手待ち時間を大幅に減らせます。</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="btnAutoShift">完了工程の人員を自動応援</button>
+      </div>
+
+      <div class="pipeline-card">
+        <div class="pipeline-header">
+          <h3>5工程丸太フロー・リアルタイム稼働モニター</h3>
+          <span class="muted">各工程の「−」「＋」でいつでも人員応援シフトができます</span>
+        </div>
+        <div class="setup-progress-box" id="simSetupBox" style="display:none;">
+          <div class="setup-progress-top">
+            <strong>工程1：作業道開設・機械回送・架線架設の段取り中</strong>
+            <span id="simSetupText">残り 0.0h</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill fill-amber" id="simSetupFill" style="width:0%"></div></div>
+        </div>
+        <div class="pipeline-flow" id="simPipelineFlow"></div>
+      </div>
+
+      <div class="race-and-log-grid">
+        <div class="race-card">
+          <h3>4班リアルタイム進捗レース</h3>
+          <div id="simRaceBars" class="race-bars"></div>
+        </div>
+        <div class="log-card">
+          <h3>現場日誌・イベント記録</h3>
+          <ul id="simEventLog" class="event-log-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 結果発表＆講評画面 -->
+    <section id="viewResult" class="view">
+      <div class="view-topbar">
+        <button type="button" class="btn btn-ghost" id="btnResultHome">← ホームへ戻る</button>
+        <div class="step-indicator">
+          <span class="step-pill done">① 施業計画</span>
+          <span class="step-arrow">→</span>
+          <span class="step-pill done">② 現場進行・判断</span>
+          <span class="step-arrow">→</span>
+          <span class="step-pill active">③ 結果・講評</span>
+        </div>
+        <button type="button" class="btn btn-outline" id="btnResultEnc">林業図鑑を見る</button>
+      </div>
+
+      <div id="resultBanner" class="result-banner"></div>
+
+      <div class="card-panel">
+        <h3>4班 総合ランキング比較（生産性60% ＋ 採算性30% ＋ 安全10%）</h3>
+        <div class="table-wrap">
+          <table class="result-table" id="resultTable"></table>
+        </div>
+      </div>
+
+      <div class="result-two-col">
+        <div class="card-panel">
+          <h3>あなたの工程別「実稼働 vs 段取り vs 手待ちロス」時間内訳</h3>
+          <p class="muted mb-sm">赤い「手待ち」が大きいほど、前工程の遅れや応援シフトの遅れで労働時間を無駄にしたことを意味します。</p>
+          <div id="resultTimeChart" class="time-chart"></div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="lg-box lg-active"></span>実稼働人時</span>
+            <span class="legend-item"><span class="lg-box lg-idle"></span>手待ちロス人時</span>
+            <span class="legend-item"><span class="lg-box lg-setup"></span>段取り・イベント人時</span>
+          </div>
+        </div>
+        <div class="card-panel">
+          <h3>収支内訳（売上・人件費・機械損料・固定費）</h3>
+          <div id="resultCostBreakdown" class="cost-breakdown"></div>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <h3>黒澤親方の徹底講評＆改善アドバイス</h3>
+        <div id="resultAdviceList" class="advice-list"></div>
+      </div>
+
+      <div class="result-footer-actions">
+        <button type="button" class="btn btn-outline btn-lg" id="btnRetryStage">同じ現場を編成し直して再挑戦</button>
+        <button type="button" class="btn btn-primary btn-lg" id="btnNextStage">次のステージへ →</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 現場判断イベントモーダル -->
+  <div id="eventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle" style="display:none;">
+    <div class="modal-dialog">
+      <div class="modal-header event-modal-header">
+        <div>
+          <span class="event-tag" id="eventModalTag">現場イベント</span>
+          <h3 id="eventModalTitle">現場トラブル発生</h3>
+        </div>
+        <span class="event-icon" id="eventModalIcon">⚠️</span>
+      </div>
+      <div class="modal-body" id="eventModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 林業図鑑・機械辞典モーダル -->
+  <div id="encModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="encModalTitle" style="display:none;">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="encModalTitle">林業図鑑・作業システム辞典</h3>
+        <button type="button" class="modal-close" id="btnCloseEnc" aria-label="閉じる">×</button>
+      </div>
+      <div class="enc-tabs" id="encTabs">
+        <button type="button" class="enc-tab active" data-tab="processes">5つの工程</button>
+        <button type="button" class="enc-tab" data-tab="systems">作業システム比較</button>
+        <button type="button" class="enc-tab" data-tab="machines">機械スペック一覧</button>
+        <button type="button" class="enc-tab" data-tab="metrics">生産性の計算式</button>
+      </div>
+      <div class="modal-body" id="encModalBody"></div>
+    </div>
+  </div>
+</body>
+</html>
